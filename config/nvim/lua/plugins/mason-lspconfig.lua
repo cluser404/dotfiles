@@ -15,7 +15,6 @@ return {
 				"cssls",
 				"djlsp",
 				"eslint",
-				"prettier",
 				"html",
 				"marksman",
 				"pyright",
