@@ -1,0 +1,81 @@
+#Api2
+
+# playerctl stays running and prints one line whenever something changes,
+# or an empty line when the last player goes away.
+scanner {
+  ExecClient("stdbuf -oL playerctl --follow metadata --format '{{status}}\t{{title}}\t{{artist}}'", "mpris") {
+    MprisStatus = RegEx("^([^\t\r\n]*)")
+    MprisTitle = RegEx("^[^\t]*\t([^\t]*)")
+    MprisArtist = RegEx("^[^\t]*\t[^\t]*\t([^\r\n]*)")
+  }
+}
+
+PopUp "XMprisWindow" {
+  AutoClose = true
+  css = "* { background-color: @theme_bg_color; border: 1px solid @borders; border-radius: 8px; padding: 8px; }"
+
+  grid "mpris_popup" {
+    css = "* { min-width: 220px; }"
+
+    label {
+      loc(0, 0)
+      value = $MprisTitle
+      trigger = "mpris"
+      css = "* { font-weight: bold; padding: 2px 8px; -GtkWidget-halign: center; }"
+    }
+
+    label {
+      loc(0, 1)
+      value = $MprisArtist
+      trigger = "mpris"
+      css = "* { font-size: 0.85em; color: alpha(@theme_fg_color, 0.7); padding: 0px 8px 6px 8px; -GtkWidget-halign: center; }"
+    }
+
+    grid {
+      loc(0, 2)
+      css = "* { -GtkWidget-halign: center; padding-top: 4px; }"
+
+      button {
+        loc(0, 0)
+        value = "media-skip-backward"
+        style = "module"
+        tooltip = "Previous"
+        css = "* { padding: 6px 12px; border-radius: 6px; }"
+        action = Exec("playerctl previous")
+      }
+
+      button {
+        loc(1, 0)
+        value = If($MprisStatus = "Playing", "media-playback-pause", "media-playback-start")
+        style = "module"
+        trigger = "mpris"
+        tooltip = "Play / Pause"
+        css = "* { padding: 6px 14px; margin: 0 6px; border-radius: 6px; background-color: alpha(@theme_selected_bg_color, 0.25); }"
+        action = Exec("playerctl play-pause")
+      }
+
+      button {
+        loc(2, 0)
+        value = "media-skip-forward"
+        style = "module"
+        tooltip = "Next"
+        css = "* { padding: 6px 12px; border-radius: 6px; }"
+        action = Exec("playerctl next")
+      }
+    }
+  }
+}
+
+layout {
+  button "mpris_btn" {
+    style = If($MprisStatus = "", "hidden", "mpris")
+    class = "module"
+    trigger = "mpris"
+    value = If($MprisStatus = "Playing", "media-playback-pause", "media-playback-start")
+    tooltip = $MprisTitle
+    action[LeftClick] = PopUp("XMprisWindow")
+    action[MiddleClick] = Exec("playerctl play-pause")
+    action[RightClick] = Exec("playerctl next")
+  }
+}
+

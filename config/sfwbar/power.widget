@@ -1,0 +1,168 @@
+#Api2
+
+# Battery button whose popup holds brightness, keep-awake and power profile.
+
+module("dbus")
+module("idleinhibit")
+
+Private {
+
+  include("battery.source")
+  include("backlight.source")
+
+  Var PowerIface = ["system",
+      "org.freedesktop.UPower.PowerProfiles",
+      "/org/freedesktop/UPower/PowerProfiles",
+      "org.freedesktop.DBus.Properties"];
+  Var PowerProfile = "";
+
+  TriggerAction "power-appeared", PowerProfileInit();
+  TriggerAction "power-changed", PowerProfileEvent();
+  # redraw the bar button when keep-awake is switched
+  TriggerAction "idleinhibitor", EmitTrigger("battery-event");
+
+  Function PowerProfileInit() {
+    If(DbusStatus != "appeared")
+      Return;
+    Var r = DBusCall(PowerIface, "Get", "(ss)",
+        ["org.freedesktop.UPower.PowerProfiles", "ActiveProfile"]);
+    PowerProfile = r[0];
+    EmitTrigger("power-profile");
+    DbusSubscribe(PowerIface, "PropertiesChanged", "power-changed",
+        "org.freedesktop.UPower.PowerProfiles");
+  }
+
+  Function PowerProfileEvent() {
+    Var i;
+    For(i = 0; i < ArraySize(DbusSignal[1]); i = i+1)
+      If(DbusSignal[1][i][0] = "ActiveProfile") {
+        PowerProfile = DbusSignal[1][i][1];
+        EmitTrigger("power-profile");
+      }
+  }
+
+  Function PowerProfileSet(profile) {
+    DBusCall(PowerIface, "Set", "(ssvs)",
+        ["org.freedesktop.UPower.PowerProfiles", "ActiveProfile", profile]);
+  }
+
+  Function PowerInit() {
+    XBatteryInit();
+    BacklightInit();
+    DbusWatch("system", "org.freedesktop.UPower.PowerProfiles",
+        "power-appeared");
+  }
+
+  Function PowerIcon() {
+    If !Discharging & Level >= 95
+      Return "battery-level-100-charged";
+    Else
+      Return "battery-level-" + Str(Level/10,0) + "0" +
+          If(Discharging, "", "-charging");
+  }
+
+  PopUp("PowerPopup") {
+    AutoClose = true
+    style = "power_popup"
+
+    label {
+      loc(1,1,3,1)
+      style = "power_title"
+      value = "Battery " + Str(Level,0) + "%"
+      trigger = "battery-event"
+    }
+
+    image {
+      loc(1,2)
+      value = "display-brightness-symbolic"
+      style = "power_icon"
+    }
+    scale {
+      loc(2,2,2,1)
+      style = "power_scale"
+      value = Val(Read(BacklightSrc))/BacklightMax
+      trigger = "backlight"
+      action[LeftClick] = SetBacklight(GtkEvent("dir")*100)
+      action[ScrollUp] = SetBacklight(BacklightPct+step)
+      action[ScrollDown] = SetBacklight(BacklightPct-step)
+    }
+
+    label {
+      loc(1,3,3,1)
+      style = If(IdleInhibitState("power")="on", "power_on", "power_off")
+      value = "Keep awake: " + If(IdleInhibitState("power")="on", "on", "off")
+      trigger = "idleinhibitor"
+      action = SetIdleInhibitor("power", "toggle")
+    }
+
+    label {
+      loc(1,4)
+      style = If(PowerProfile="power-saver", "power_on", "power_off")
+      value = "Saver"
+      trigger = "power-profile"
+      action = PowerProfileSet("power-saver")
+    }
+    label {
+      loc(2,4)
+      style = If(PowerProfile="balanced", "power_on", "power_off")
+      value = "Balanced"
+      trigger = "power-profile"
+      action = PowerProfileSet("balanced")
+    }
+    label {
+      loc(3,4)
+      style = If(PowerProfile="performance", "power_on", "power_off")
+      value = "Performance"
+      trigger = "power-profile"
+      action = PowerProfileSet("performance")
+    }
+  }
+
+  export button "power" {
+    action[0] = PowerInit();
+    value = PowerIcon();
+    style = If(IdleInhibitState("power")="on", "power_awake", "power_button");
+    class = "module";
+    local = true;
+    interval = 100000;
+    tooltip = "Battery " + Str(Level,0) + "%" +
+        If(IdleInhibitState("power")="on", " (keeping awake)", "");
+    action[LeftClick] = PopUp("PowerPopup");
+    action[ScrollUp] = SetBacklight(BacklightPct+step);
+    action[ScrollDown] = SetBacklight(BacklightPct-step);
+  }
+}
+
+#CSS
+
+window#PowerPopup { background: rgba(0,0,0,0); }
+
+grid#power_popup {
+  background-color: @theme_bg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+  margin: 4px;
+  padding: 8px;
+}
+
+label#power_title { padding: 2px 8px 6px 8px; }
+
+image#power_icon {
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0px 8px;
+}
+
+#power_scale { margin: 4px 8px; min-width: 160px; }
+#power_scale trough, #power_scale progress { min-height: 4px; }
+#power_scale progress { background-color: @theme_selected_bg_color; }
+
+label#power_on, label#power_off {
+  padding: 4px 8px;
+  margin: 2px;
+  border-radius: 6px;
+}
+label#power_on { background-color: alpha(@theme_fg_color, 0.14); }
+label#power_off { color: alpha(@theme_fg_color, 0.65); }
+
+button#power_awake { border-bottom: 1px solid @theme_fg_color; }

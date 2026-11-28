@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<openbox_config xmlns="https://openbox.org">
+  
+  <!--Touchpad scroll fix-->
+  <libinput>
+    <device category="default">
+      <naturalScroll>yes</naturalScroll>
+    </device>
+  </libinput>
+
+
+  <keyboard>
+    <default/>
+
+    <keybind key="W-Return">
+      <action name="Execute" command="/home/cluser/.local/bin/kitty" />
+    </keybind>
+
+    <keybind key="W-d">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+  </keyboard>
+
+  <theme>
+    <name>labNumix-xbm</name>
+    <cornerRadius>4</cornerRadius>
+  </theme>
+
+</openbox_config>

@@ -1,0 +1,8 @@
+# settings for this computer only, if it has any (see hosts/)
+host_file="$HOME/.config/labwc/hosts/$(uname -n).sh"
+[ -r "$host_file" ] && . "$host_file"
+
+# Lock on "loginctl lock-session" and before suspend/hibernate
+swayidle -w lock 'gtklock -d' before-sleep 'gtklock -d' &
+
+sfwbar > /dev/null 2>&1 &
