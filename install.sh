@@ -4,7 +4,7 @@ mkdir -p "$HOME/.config/tmux"
 ln -sf "$DOTFILES_DIR/tmux/.tmux.conf" "$HOME/.config/tmux/tmux.conf"
 
 mkdir -p "$HOME/.config"
-for name in alacritty nvim labwc fuzzel sfwbar; do
+for name in alacritty kitty nvim labwc fuzzel sfwbar; do
   target="$HOME/.config/$name"
   # keep an existing real folder instead of linking inside it
   if [ -d "$target" ] && [ ! -L "$target" ]; then
