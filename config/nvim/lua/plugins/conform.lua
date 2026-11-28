@@ -12,6 +12,7 @@ return {
 			c = { "clang-format" },
 			h = { "clang-format" },
 			hpp = { "clang-format" },
+			python = { "ruff-organize-imports", "ruff_format" },
 		}
 	},
 	keys = {
