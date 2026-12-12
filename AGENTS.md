@@ -26,6 +26,7 @@ either place changes the live setup.
 | `config/kitty/` | terminal (Super+Return); `tmux-start.sh` gives each window its own tmux session |
 | `config/nvim/` | Neovim, plugins managed by lazy.nvim |
 | `tmux/.tmux.conf` | linked to `~/.config/tmux/tmux.conf` |
+| `config/libinput-gestures.conf` | touchpad gestures (3-finger swipe = workspace); `autostart` starts `libinput-gestures`; keys are sent with `wtype` |
 | `install.sh` | creates all the links, clones `tpm`, warns about missing programs |
 | `README.md` | install steps for people; this file is for agents |
 
@@ -39,6 +40,10 @@ When adding a config, add its link to `install.sh` and a row here and in
   `#7d8799`, border `#2c2e34`. Font: Noto Sans. Icons: Papirus-Dark. The
   values are copied into `fuzzel.ini` and `labwc/scripts/keybinds.py`, so
   change them together.
+- **Workspaces:** four, set in `<desktops>` in `labwc/rc.xml`. Their names
+  (`1`..`4`) must match the `pins` of the pager in `sfwbar.config`, or the
+  pager shows the wrong labels. labwc has no default workspace keys; ours are
+  in `rc.xml` and listed in their own section of the overlay.
 - **Machine-specific settings** go in `config/labwc/hosts/<uname -n>.sh`, not
   in `autostart`.
 - **Keybindings** live in `labwc/rc.xml`. The Super+/ overlay reads that file.
@@ -53,6 +58,43 @@ When adding a config, add its link to `install.sh` and a row here and in
   inhibitor must stay attached to the visible bar button, not the popup.
 - `min_brightness` is also applied at startup.
 - Scanner values need a `$` prefix to be read as text (`$MprisTitle`).
+- `volume.widget` replaces the stock volume widget and its popup (speaker
+  button; popup with volume, output device and a mixer link). `next-sink.sh`
+  switches the default output and skips unplugged HDMI sinks.
+- A widget file places only one `export`ed element in the bar.
+- `bluez-popup.widget` and `wifi.widget` are local copies of the stock files
+  of the same name; sfwbar loads them in place of the stock ones. They are
+  restyled to match `power.widget` and `volume.widget`. When sfwbar is
+  upgraded, compare them with `/usr/local/share/sfwbar/`.
+- `session.widget` (power icon menu) replaces the stock one: Lock, Suspend and
+  Hibernate run at once, and only the titles in its `session_confirm` list
+  (Logout, Reboot, Shutdown) ask first. Its icon names in `sfwbar.config` are
+  base names; the widget adds `-symbolic`.
+- Bar icons are solid glyphs of one size: the Papirus symbolic set, except
+  the Wi-Fi signal icon in `network.widget`. That one is an SVG drawn as four
+  solid segments that dim with signal strength, because the symbolic Wi-Fi
+  icons barely differ between strong and medium. The stock custom SVGs for
+  Wi-Fi and the bell were thin outlines and looked out of place; the bell in
+  `ncenter.widget` is now the symbolic `notification(-new)` icon. SVG colours
+  resolve only `@theme_fg_color` and `@theme_bg_color`.
+- `ncenter.widget` is a local copy of the stock notification centre too.
+  sfwbar itself is the notification daemon (it owns
+  `org.freedesktop.Notifications`). To preview it, give the headless session
+  a private bus (`dbus-daemon --session --fork --print-address`), or the real
+  bar receives the test notifications; send them with `gdbus call ... Notify`.
+- `bluez-popup.widget` scrolls its list (`vscroll`); the list height comes
+  from `min-height` on the popup frame plus `vexpand` on the scroller. Put the
+  height on the list, or use `-GtkWidget-max-height`, and the list collapses.
+  Touchpad scrolling did not work in the Wi-Fi list, so `wifi.widget` has no
+  scroll area and the popup grows to fit; it hides unknown networks below 30%.
+- sfwbar divides whole numbers as integers: `Volume("sink-volume")/100` is 0.
+  Multiply by `0.01`.
+- A headless session cannot open popups (no pointer). To preview one, copy
+  the config, make the popup's contents the exported `grid` (inline any
+  included file, since an export inside an include is ignored; keep
+  scrolling on, or a collapsed list goes unnoticed), and give the
+  session `PULSE_SERVER=unix:/run/user/$UID/pulse/native`. Start `labwc` with
+  `-C <empty dir>`, or it runs the real `autostart`.
 
 ## Gotchas
 
@@ -60,6 +102,13 @@ When adding a config, add its link to `install.sh` and a row here and in
   `~/.icons`; `install.sh` links Papirus into `~/.local/share/icons`.
 - `keybinds.py` uses `/usr/bin/python3` with GTK 3 and gtk-layer-shell, and
   must pin the `Gdk` version to 3.0.
+- Touchpad gestures: `libinput-gestures` is a Python daemon, installed by hand
+  from its upstream project (no Debian package), that reads the touchpad and
+  runs the commands in `config/libinput-gestures.conf`. Those commands press
+  the workspace keys from `rc.xml` with `wtype`, which labwc treats as real
+  key presses. `autostart` starts the daemon at login; `labwc --reconfigure`
+  does not restart it. Its process name is `python3`, so find it with
+  `pgrep -f libinput-gestures`, not `pgrep -x`.
 - tmux plugins are not in the repo. `install.sh` clones `tpm` into
   `~/.config/tmux/plugins/tpm`; `prefix + I` installs the plugins.
 - Each kitty window runs its own tmux session, which ends when the window
@@ -72,9 +121,11 @@ When adding a config, add its link to `install.sh` and a row here and in
 ## Dependencies
 
 `labwc sfwbar fuzzel kitty tmux nvim swayidle gtklock playerctl
-pavucontrol wlr-randr python3-gi gir1.2-gtklayershell-0.1 grim slurp swappy`,
+pavucontrol wlr-randr python3-gi gir1.2-gtklayershell-0.1 grim slurp swappy pactl
+libinput-gestures wtype`,
 Noto Sans, JetBrainsMono Nerd Font, Papirus icons. `install.sh` warns about
-any that are missing.
+any that are missing. `libinput-gestures` has no Debian package; install it
+from upstream.
 
 ## Checking changes
 

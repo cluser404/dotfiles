@@ -1,0 +1,184 @@
+#Api2
+
+# Session menu (power icon): lock, suspend, hibernate, log out, reboot, shut
+# down. Local replacement for the stock session widget, styled to match
+# power.widget, volume.widget and the other popups. Differences from stock:
+# - symbolic icons at 16px and a hover highlight instead of 32px colour icons
+# - Lock, Suspend and Hibernate run at once; only the actions listed in
+#   session_confirm ask first, with "Confirm" and "Cancel" in place of the
+#   tiny tick and cross icons
+
+Private {
+
+  Var session_actions = [
+    ["system-hibernate", "Hibernate", "systemctl hibernate"],
+    ["system-suspend", "Suspend", "systemctl suspend"],
+    ["system-lock-screen", "Lock", "loginctl lock-session"],
+    ["system-log-out", "Logout", "loginctl terminate-user $USER"],
+    ["system-reboot", "Reboot", "systemctl reboot"],
+    ["system-shutdown", "Shutdown", "systemctl poweroff"]
+  ];
+
+  # titles of the actions that ask for confirmation
+  Var session_confirm = "Logout,Reboot,Shutdown";
+
+  Var conf_id;
+
+  Var SessionTmplAsk = "
+    grid 'session_container' {
+      grid {
+        style = 'session_grid';
+        action = {
+          if conf_id != ''
+            Config('grid \"session_' + conf_id +'\" { style = \"hidden\" }');
+          if conf_id != '@LOC@'
+            Config('grid \"session_@LOC@\" { style = \"session_conf\" }');
+          conf_id = if(conf_id='@LOC@', '', '@LOC@');
+        }
+        loc(0,@LOC@);
+        image {
+          value = session_actions[@LOC@][0] + '-symbolic';
+          interval = 0;
+          style = 'session_icon';
+          loc(0,0);
+        }
+        label {
+          value = session_actions[@LOC@][1];
+          interval = 0;
+          style = 'session_label';
+          loc(1,0);
+        }
+        grid 'session_@LOC@' {
+          loc(0,1,2,1);
+          style = 'hidden';
+          label {
+            value = 'Confirm';
+            interval = 0;
+            style = 'session_yes';
+            action = {
+              PopUp('SessionPopup');
+              Config('grid \"session_@LOC@\" {style = \"hidden\"}');
+              Exec(session_actions[@LOC@][2]);
+            }
+            loc(0,0,1,1);
+          }
+          label {
+            value = 'Cancel';
+            interval = 0;
+            style = 'session_no';
+            action = Config('grid \"session_@LOC@\" {style = \"hidden\"}');
+            loc(1,0,1,1);
+          }
+        }
+      }
+    }"
+
+  Var SessionTmplNow = "
+    grid 'session_container' {
+      grid {
+        style = 'session_grid';
+        action = {
+          PopUp('SessionPopup');
+          Exec(session_actions[@LOC@][2]);
+        }
+        loc(0,@LOC@);
+        image {
+          value = session_actions[@LOC@][0] + '-symbolic';
+          interval = 0;
+          style = 'session_icon';
+          loc(0,0);
+        }
+        label {
+          value = session_actions[@LOC@][1];
+          interval = 0;
+          style = 'session_label';
+          loc(1,0);
+        }
+      }
+    }"
+
+  Function SessionInit() {
+    for(Var i = 0; i < ArraySize(session_actions); i=i+1)
+      Config(Replace(
+        If(Extract(session_confirm, "(" + session_actions[i][1] + ")") =
+            session_actions[i][1], SessionTmplAsk, SessionTmplNow),
+        "@LOC@", Str(i)));
+  }
+
+  PopUp("SessionPopup") {
+    AutoClose = true;
+    style = "SessionPopup";
+    grid "session_container" {}
+  }
+
+  export button "session" {
+    value = "system-shutdown-symbolic";
+    style = "session";
+    class = "module";
+    tooltip = "Session manager";
+    action[0] = SessionInit();
+    action = PopUp("SessionPopup");
+  }
+}
+
+#CSS
+
+window#SessionPopup { background: rgba(0,0,0,0); }
+
+grid#SessionPopup {
+  -GtkWidget-direction: bottom;
+  -GtkWidget-hexpand: true;
+  background-color: @theme_bg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+  margin: 4px;
+  padding: 8px;
+  min-width: 180px;
+}
+
+grid#session_grid {
+  -GtkWidget-hexpand: true;
+  padding: 5px 8px;
+  margin: 2px 0px;
+  border-radius: 6px;
+}
+
+grid#session_grid:hover { background-color: alpha(@theme_fg_color, 0.14); }
+
+image#session_icon {
+  min-width: 16px;
+  min-height: 16px;
+  padding-right: 10px;
+  -GtkWidget-hexpand: false;
+  -GtkWidget-halign: start;
+}
+
+/* the label column takes the spare width, so an open confirm row does not
+   push the icon column around */
+label#session_label {
+  -GtkWidget-hexpand: true;
+  -GtkWidget-halign: start;
+}
+
+/* the confirm row that opens under an action */
+grid#session_conf {
+  -GtkWidget-direction: right;
+  -GtkWidget-hexpand: false;
+  -GtkWidget-halign: start;
+  margin-top: 4px;
+}
+
+label#session_yes,
+label#session_no {
+  padding: 4px 12px;
+  margin: 0px 2px;
+  border-radius: 6px;
+  -GtkWidget-hexpand: false;
+  -GtkWidget-halign: start;
+}
+
+label#session_yes { background-color: alpha(@theme_fg_color, 0.14); }
+label#session_no { color: alpha(@theme_fg_color, 0.65); }
+
+label#session_yes:hover,
+label#session_no:hover { background-color: alpha(@theme_fg_color, 0.22); }

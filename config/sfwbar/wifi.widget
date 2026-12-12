@@ -1,0 +1,227 @@
+#Api2
+
+# Local copy of the stock Wi-Fi popup, restyled to match power.widget,
+# volume.widget and bluez-popup.widget: palette colours, 8px corners,
+# symbolic icons, and the connected network highlighted.
+# Behaviour changes from the stock file:
+# - the list is not a scroll area (touchpad scrolling did not work in it);
+#   the popup grows to fit instead
+# - weak networks you do not know are left out, which keeps the list short
+# - the heading reads "Wi-Fi"
+
+module("wifi-nm")
+module("wifi-iwd")
+
+include("wifi-secret.widget");
+
+Private {
+  TriggerAction "wifi-conf", XWifiUpdate()
+  TriggerAction "wifi-conf-removed", XWifiRemove()
+  TriggerAction "wifi-scan", Config("label 'XWifiScanButton' { value = GT('Scanning') + ' ...' }")
+  TriggerAction "wifi-scan-complete", Config("label 'XWifiScanButton' { value = GT('Scan') }")
+
+  Var XWifiNetTmpl = "
+    Grid 'XWifiGrid@WIFI_KNOWN@' {
+      grid '@WIFI_PATH@_grid@WIFI_KNOWN@' {
+        style = 'XWifiGrid@WIFI_CONNECTED@'
+        action = XWifiConnect()
+        action[RightClick] = Menu('XWifiItemMenu')
+        image '@WIFI_PATH@_icon' {
+          value = '@WIFI_ICON@'
+          style = 'XWifiIcon@WIFI_CONNECTED@'
+        }
+        label '@WIFI_PATH@_label' {
+          value = Markup('@WIFI_SSID@')
+          style = 'XWifiName'
+        }
+        label '@WIFI_PATH@_type' {
+          value = '@WIFI_TYPE@'
+          style = 'XWifiType'
+        }
+      }
+    }"
+
+  Function XWifiUpdate() {
+    If WifiGet(id, "SSID")+"" = ""
+      Return;
+    # weak networks you do not know are noise, and there is no room for them
+    If !WifiGet(id, "Known") & WifiGet(id, "Strength") < 30
+      Return;
+    Config(ReplaceAll( XWifiNetTmpl,
+        "@WIFI_PATH@", Replace(id, "'", ""),
+        "@WIFI_TYPE@", WifiGet(id, "Type"),
+        "@WIFI_SSID@", Replace(WifiGet(id, "SSID"), "'", "\""),
+        "@WIFI_ICON@", ArrayLookup(WifiGet(id, "Strength"), wifi_thresholds, wifi_icons) + "-symbolic",
+        "@WIFI_KNOWN@",If(WifiGet(id, "Known"), "Known", "Other"),
+        "@WIFI_CONNECTED@", If(WifiGet(id, "Connected"), "Connected", "")))
+  }
+
+  Function XWifiRemove() {
+    ClearWidget(Replace(id, "'", "") + "_gridKnown")
+    ClearWidget(Replace(id, "'", "") + "_gridOther")
+  }
+
+  Function XWifiConnect() {
+    Config("label '" + Extract(WidgetId(),'(.*)_grid') +
+        "_type' { value = 'connecting' }")
+    WifiConnect(Extract(WidgetId(),'(.*)_grid'))
+  }
+
+  Menu("XWifiItemMenu") {
+    item(GT("Connect"), XWifiConnect() );
+    item(GT("Disconnect"), WifiDisconnect(Extract(WidgetId(),"(.*)_grid")) );
+    item(GT("Forget"), WifiForget(Extract(WidgetId(),"(.*)_grid")) );
+  }
+
+  PopUp "XWifiWindow" {
+    AutoClose = true
+    style = "XWifiPopup"
+    grid "XWifiFrame" {
+      style = "XWifiFrame"
+      label {
+        value = "Wi-Fi"
+        style = "XWifiHeader"
+      }
+      grid "XWifiScroller" {
+        style = "XWifiScroller"
+        css = "* { -GtkWidget-valign: start; -GtkWidget-vexpand: true; }"
+
+        label {
+          value = GT("Known networks")
+          style = "XWifiSeparator"
+        }
+        grid "XWifiGridKnown" {
+          style = "XWifiSection"
+        }
+        label {
+          value = GT("Other networks")
+          style = "XWifiSeparator"
+        }
+        grid "XWifiGridOther" {
+          style = "XWifiSection"
+        }
+      }
+      label "XWifiScanButton" {
+        value = GT("Scan")
+        style = "XWifiScan"
+        action = WifiScan()
+      }
+    }
+  }
+}
+
+#CSS
+
+window#XWifiWindow { background: rgba(0,0,0,0); }
+
+grid#XWifiPopup {
+  background-color: @theme_bg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+  margin: 4px;
+  padding: 8px;
+  min-width: 260px;
+}
+
+grid#XWifiScroller,
+grid#XWifiFrame {
+  -GtkWidget-direction: bottom;
+  -GtkWidget-vexpand: true;
+  -GtkWidget-hexpand: true;
+}
+
+grid#XWifiSection {
+  -GtkWidget-hexpand: true;
+  -GtkWidget-valign: start;
+  -GtkWidget-direction: bottom;
+}
+
+label#XWifiHeader {
+  padding: 2px 8px 6px 8px;
+  -GtkWidget-halign: start;
+  -GtkWidget-hexpand: true;
+}
+
+label#XWifiSeparator {
+  padding: 8px 8px 2px 8px;
+  font-size: 11px;
+  color: alpha(@theme_fg_color, 0.65);
+  -GtkWidget-halign: start;
+  -GtkWidget-hexpand: true;
+}
+
+/* one network */
+grid#XWifiGrid,
+grid#XWifiGridConnected {
+  padding: 5px 8px;
+  margin: 2px 0px;
+  border-radius: 6px;
+  -GtkWidget-hexpand: true;
+  -GtkWidget-direction: right;
+  -GtkWidget-valign: start;
+}
+
+grid#XWifiGridConnected { background-color: alpha(@theme_fg_color, 0.14); }
+
+image#XWifiIcon,
+image#XWifiIconConnected {
+  min-width: 16px;
+  min-height: 16px;
+  padding-right: 10px;
+  -GtkWidget-valign: center;
+}
+
+label#XWifiName { -GtkWidget-halign: start; }
+
+label#XWifiType {
+  font-size: 11px;
+  padding-left: 10px;
+  color: alpha(@theme_fg_color, 0.65);
+  -GtkWidget-halign: end;
+  -GtkWidget-hexpand: true;
+}
+
+label#XWifiScan {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: alpha(@theme_fg_color, 0.65);
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: false;
+  -GtkWidget-valign: end;
+  -GtkLabel-align: 0.5;
+}
+
+label#XWifiScan:hover { background-color: alpha(@theme_fg_color, 0.14); }
+
+/* password prompt */
+grid#wifi_dialog_grid {
+  background-color: @theme_bg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+label#wifi_dialog_title { padding-bottom: 12px; }
+
+#wifi_user_entry,
+#wifi_passphrase_entry {
+  background-color: alpha(@theme_fg_color, 0.08);
+  color: @theme_fg_color;
+  border: 1px solid @borders;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+#wifi_user_entry:focus,
+#wifi_passphrase_entry:focus { border-color: @theme_selected_bg_color; }
+
+#wifi_button_ok,
+#wifi_button_cancel {
+  margin: 8px 4px 0px 4px;
+  padding: 4px 12px;
+  border-radius: 6px;
+}
+
+#wifi_button_ok:hover,
+#wifi_button_cancel:hover { background-color: alpha(@theme_fg_color, 0.14); }

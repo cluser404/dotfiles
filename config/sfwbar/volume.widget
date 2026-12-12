@@ -1,0 +1,132 @@
+#Api2
+
+# Speaker button whose popup holds the output volume, the output device and
+# a link to the full mixer. Replaces the stock volume widget and its popup,
+# which lists every sink and every app stream.
+
+module("pulsectl")
+
+Private {
+  Var step = 5;
+  Var volume_thresholds = [80, 50, 0];
+  Var volume_icons = [
+    "audio-volume-high-symbolic",
+    "audio-volume-medium-symbolic",
+    "audio-volume-low-symbolic"
+  ];
+  Var volume_muted = "audio-volume-muted-symbolic";
+
+  Function VolumeIcon() {
+    Return If(Volume("sink-mute"), volume_muted,
+        ArrayLookup(Volume("sink-volume"), volume_thresholds, volume_icons,
+          volume_muted));
+  }
+
+  # "Tiger Lake-LP ... Controller Speaker" -> "Speaker"
+  Function VolumeDeviceName() {
+    Return Extract(VolumeInfo("sink-description"), "(?:.*Controller )?(.*)");
+  }
+
+  PopUp("XVolumeWindow") {
+    AutoClose = true
+    style = "volume_popup"
+
+    label {
+      loc(1,1,3,1)
+      style = "volume_device"
+      # always offered: the output count does not refresh when a device appears
+      value = VolumeDeviceName() + "  •  switch"
+      tooltip = GT("Switch output")
+      trigger = "volume"
+      # Exec does not expand ~, so go through sh
+      action = Exec("sh -c '~/.config/sfwbar/next-sink.sh'")
+    }
+
+    image {
+      loc(1,2)
+      style = "volume_icon"
+      value = VolumeIcon()
+      tooltip = GT("Mute")
+      trigger = "volume"
+      action = VolumeCtl("sink-mute toggle")
+    }
+    scale {
+      loc(2,2)
+      style = "volume_scale"
+      # * 0.01, not / 100: sfwbar divides whole numbers as integers
+      value = Volume("sink-volume") * 0.01
+      trigger = "volume"
+      action[LeftClick] = VolumeCtl("sink-volume " + Str(GtkEvent("dir")*100))
+      action[ScrollUp] = VolumeCtl("sink-volume +" + Str(step))
+      action[ScrollDown] = VolumeCtl("sink-volume -" + Str(step))
+    }
+    label {
+      loc(3,2)
+      style = "volume_percent"
+      value = If(Volume("sink-mute"), "muted", Str(Volume("sink-volume"), 0) + "%")
+      trigger = "volume"
+    }
+
+    label {
+      loc(1,3,3,1)
+      style = "volume_link"
+      value = "Mixer"
+      action = Exec($XVolumeAction)
+    }
+  }
+
+  export button "volume" {
+    value = VolumeIcon();
+    trigger = "volume"
+    tooltip = Str(Volume("sink-volume"), 0) + "%" +
+        If(Volume("sink-mute"), " (muted)", "") + "  " + VolumeDeviceName();
+    style = If(Ident(volume), "volume", "hidden");
+    class = "module";
+    action[LeftClick] = PopUp("XVolumeWindow");
+    action[RightClick] = VolumeCtl("sink-mute toggle");
+    action[MiddleClick] = Exec($XVolumeAction);
+    action[ScrollUp] = VolumeCtl("sink-volume +" + Str(step));
+    action[ScrollDown] = VolumeCtl("sink-volume -" + Str(step));
+  }
+}
+
+#CSS
+
+window#XVolumeWindow { background: rgba(0,0,0,0); }
+
+grid#volume_popup {
+  background-color: @theme_bg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+  margin: 4px;
+  padding: 8px;
+}
+
+label#volume_device {
+  padding: 2px 8px 6px 8px;
+  -GtkWidget-halign: start;
+}
+
+image#volume_icon {
+  min-width: 16px;
+  min-height: 16px;
+  margin: 0px 8px;
+}
+
+#volume_scale { margin: 4px 8px; min-width: 180px; }
+#volume_scale trough, #volume_scale progress { min-height: 4px; }
+#volume_scale progress { background-color: @theme_selected_bg_color; }
+
+label#volume_percent {
+  min-width: 44px;
+  padding-right: 8px;
+  color: alpha(@theme_fg_color, 0.65);
+}
+
+label#volume_link {
+  padding: 4px 8px;
+  margin: 2px;
+  border-radius: 6px;
+  color: alpha(@theme_fg_color, 0.65);
+}
+label#volume_link:hover { background-color: alpha(@theme_fg_color, 0.14); }

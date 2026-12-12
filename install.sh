@@ -21,6 +21,8 @@ link "$DOTFILES_DIR/tmux/.tmux.conf" "$HOME/.config/tmux/tmux.conf"
 for name in kitty nvim labwc fuzzel sfwbar; do
   link "$DOTFILES_DIR/config/$name" "$HOME/.config/$name"
 done
+link "$DOTFILES_DIR/config/libinput-gestures.conf" \
+  "$HOME/.config/libinput-gestures.conf"
 
 # fuzzel does not search ~/.icons, so link the Papirus themes where it looks
 mkdir -p "$HOME/.local/share/icons"
@@ -45,7 +47,7 @@ fi
 # programs the config relies on; only a warning, they may live elsewhere
 missing=""
 for cmd in labwc sfwbar fuzzel kitty tmux nvim swayidle gtklock playerctl \
-  pavucontrol wlr-randr grim slurp swappy python3; do
+  pavucontrol wlr-randr grim slurp swappy python3 libinput-gestures wtype; do
   command -v "$cmd" >/dev/null 2>&1 || missing="$missing $cmd"
 done
 [ -z "$missing" ] || echo "warning: not found in PATH:$missing" >&2

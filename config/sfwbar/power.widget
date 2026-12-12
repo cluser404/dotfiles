@@ -164,5 +164,6 @@ label#power_on, label#power_off {
 }
 label#power_on { background-color: alpha(@theme_fg_color, 0.14); }
 label#power_off { color: alpha(@theme_fg_color, 0.65); }
+label#power_on:hover, label#power_off:hover { background-color: alpha(@theme_fg_color, 0.22); }
 
 button#power_awake { border-bottom: 1px solid @theme_fg_color; }

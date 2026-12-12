@@ -1,0 +1,333 @@
+#Api2
+
+# Local copy of the stock notification centre, restyled to match
+# power.widget, volume.widget and the other popups: palette colours, 8px
+# corners, symbolic icons. The bar icon is a bell from the icon theme (with a
+# dot while there are notifications) instead of the stock custom SVG with a
+# red count badge. The logic is the stock one apart from an empty-state line
+# ("No notifications"), refreshed by its own "ncenter-refresh" trigger.
+
+module("ncenter")
+
+Private {
+
+  TriggerAction "notification-updated", XNotificationUpdate()
+  TriggerAction "notification-removed", XNotificationRemove()
+
+  # a bell, or a bell with a dot while there are notifications
+  Function XNotificationIcon() {
+    Return If(NotificationCount() > 0,
+        "notification-new-symbolic", "notification-symbolic");
+  }
+
+  Var XNotificationTmpl = "
+  grid 'notification_frame' {
+    grid '@NOTIF_ID@_grid' {
+      style = If(NotificationGroup('@NOTIF_ID@')+''='','hidden',
+          If(NotificationGroup('@NOTIF_ID@')='header','notification_grid_header',
+            'notification_grid'))
+      trigger = 'notification-group'
+      action = NotificationExpand('@NOTIF_ID@')
+      grid '@NOTIF_ID@_header' {
+        style = 'notification_header_line'
+        loc(1,1)
+        label {
+          value = '@NOTIF_APP@'
+          style = 'notification_app'
+          interval = 0
+          loc(1,1)
+        }
+        label '@NOTIF_ID@_time' {
+          value = ElapsedStr(Val(Time('%s'))-Val('@NOTIF_TIME@'))
+          style = 'notification_time'
+          interval = 10000
+          loc(2,1)
+        }
+        grid '@NOTIF_ID@_count_grid' {
+          style = If(NotificationGroup('@NOTIF_ID@')='header',
+              'notification_count_grid','hidden')
+          trigger = 'notification-group'
+          loc(3,1)
+          label '@NOTIF_ID@_count' {
+            value = Str(NotificationCount('@NOTIF_ID@'))
+            style = 'notification_count'
+            trigger = 'notification-group'
+            loc(1,1)
+          }
+          image {
+            value = 'go-down-symbolic'
+            style = 'notification_count_expand'
+            interval = 0
+            loc(2,1)
+          }
+        }
+        image '@NOTIF_ID@_close' {
+          value = 'window-close-symbolic'
+          style = 'notification_close'
+          action = NotificationClose(Extract(WidgetId(), '(.*)_close'))
+          loc(4,1)
+        }
+      }
+      grid '@NOTIF_ID@_text' {
+        style = 'notification_text'
+        loc(1,2)
+        image '@NOTIF_ID@_icon' {
+          value = '@NOTIF_ICON@'
+          style = If('@NOTIF_ICON@'='','hidden','notification_icon')
+          interval = 0
+          loc(1,1,1,2)
+        }
+        label '@NOTIF_ID@_title' {
+          value = '@NOTIF_SUMMARY@'
+          style = 'notification_summary'
+          interval = 0
+          loc(2,1)
+        }
+        label '@NOTIF_ID@_body' {
+          value = '@NOTIF_BODY@'
+          style = 'notification_body'
+          interval = 0
+          loc(2,2,2,1)
+        }
+      }
+    }
+  }"
+
+  Var XNotificationActionTmpl = "
+    grid '@NOTIF_ID@_grid' {
+      grid '@NOTIF_ID@_actions' {
+        style = 'notification_action_grid'
+        loc(0,3,3,1)
+        label '@NOTIF_ID@_@ACTION_ID@_action' {
+          value = '@ACTION_TITLE@'
+          style = 'notification_action'
+          action = NotificationAction('@NOTIF_ID@', '@ACTION_ID@')
+        }
+      }
+    }"
+
+  Function XNotificationUpdate() {
+    Var i = 0;
+    ClearWidget(id + "_grid")
+    Config(ReplaceAll( XNotificationTmpl,
+      "@NOTIF_ID@", id,
+      "@NOTIF_SUMMARY@", Markup(summary),
+      "@NOTIF_BODY@", Markup(body),
+      "@NOTIF_ICON@", icon,
+      "@NOTIF_APP@", app,
+      "@NOTIF_TIME@", time));
+    For(i=0; i<arraysize(actions); i=i+1) 
+      Config(ReplaceAll(XNotificationActionTmpl,
+        "@NOTIF_ID@", id,
+        "@ACTION_ID@", actions[i][0],
+        "@ACTION_TITLE@", actions[i][1]))
+    EmitTrigger("ncenter-refresh")
+  }
+
+  Function XNotificationRemove() {
+    ClearWidget(id + "_grid")
+    EmitTrigger("ncenter-refresh")
+  }
+
+  PopUp "XNotificationWindow" {
+    AutoClose = true
+    style = "notification_popup"
+    label {
+      value = "Notifications"
+      style = "notification_header"
+      loc(1,1,2,1)
+    }
+    label {
+      value = NotificationActiveGroup()
+      style = If(NotificationActiveGroup()='','hidden','notification_group')
+      trigger = 'notification-group'
+      loc(1,2)
+    }
+    image {
+      value = 'go-up-symbolic'
+      style = If(NotificationActiveGroup()='','hidden','notification_close')
+      action = NotificationCollapse()
+      trigger = 'notification-group'
+      loc(2,2)
+    }
+    grid "notification_frame" {
+      style = "notification_frame"
+      loc(1,3,2,1)
+    }
+    label {
+      value = If(NotificationCount() > 0, "", "No notifications")
+      style = "notification_empty"
+      trigger = "ncenter-refresh"
+      loc(1,4,2,1)
+    }
+  }
+
+  export button "ncenter" {
+    value = XNotificationIcon();
+    style = "ncenter";
+    class = "module";
+    tooltip = "Notifications" + If(NotificationCount() > 0,
+        " (" + Str(NotificationCount()) + ")", "");
+    trigger = "notification-group";
+    action = PopUp("XNotificationWindow");
+  }
+}
+
+#CSS
+
+window#XNotificationWindow { background: rgba(0,0,0,0); }
+
+grid#notification_popup {
+  background-color: @theme_bg_color;
+  border: 1px solid @borders;
+  border-radius: 8px;
+  margin: 4px;
+  padding: 8px;
+  min-width: 300px;
+  -GtkWidget-hexpand: true;
+}
+
+grid#notification_frame {
+  -GtkWidget-direction: bottom;
+  -GtkWidget-hexpand: true;
+}
+
+label#notification_header {
+  padding: 2px 8px 6px 8px;
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: false;
+  -GtkWidget-halign: start;
+}
+
+label#notification_empty {
+  padding: 12px 8px;
+  color: alpha(@theme_fg_color, 0.65);
+  -GtkWidget-hexpand: true;
+  -GtkWidget-halign: start;
+}
+
+/* a notification card; a group header gets two faint cards behind it */
+grid#notification_grid_header,
+grid#notification_grid {
+  border: none;
+  border-radius: 6px;
+  background-color: alpha(@theme_fg_color, 0.08);
+  padding: 4px 6px;
+  margin: 2px 0px;
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: false;
+}
+
+grid#notification_grid_header {
+  box-shadow:
+    0px 8px 0px -4px alpha(@theme_fg_color, 0.05),
+    0px 4px 0px -2px alpha(@theme_fg_color, 0.05);
+  margin-bottom: 8px;
+}
+
+grid#notification_text {
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: true;
+  -GtkWidget-valign: center;
+}
+
+grid#notification_action_grid {
+  padding-top: 4px;
+  -GtkWidget-direction: right;
+  -GtkWidget-hexpand: true;
+}
+
+/* app icons are in colour; only the controls are symbolic */
+image#notification_icon {
+  -ScaleImage-symbolic: false;
+  -GtkWidget-hexpand: false;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 4px 8px 4px 2px;
+}
+
+image#notification_close {
+  border-radius: 50%;
+  background-color: alpha(@theme_fg_color, 0.10);
+  min-height: 14px;
+  min-width: 14px;
+  padding: 2px;
+  margin: 2px;
+  -GtkWidget-vexpand: false;
+  -GtkWidget-hexpand: false;
+  -GtkWidget-valign: start;
+}
+
+image#notification_close:hover { background-color: alpha(@theme_fg_color, 0.22); }
+
+label#notification_group {
+  -GtkWidget-halign: start;
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: false;
+  padding: 0px 8px 4px 8px;
+}
+
+label#notification_app {
+  font-size: 11px;
+  padding-left: 2px;
+  color: alpha(@theme_fg_color, 0.65);
+}
+
+label#notification_time {
+  font-size: 11px;
+  padding-left: 8px;
+  -GtkWidget-halign: start;
+  -GtkWidget-hexpand: true;
+  color: alpha(@theme_fg_color, 0.5);
+}
+
+grid#notification_count_grid {
+  border-radius: 8px;
+  min-height: 16px;
+  background-color: alpha(@theme_fg_color, 0.10);
+  margin: 2px;
+}
+
+label#notification_count {
+  font-size: 11px;
+  padding: 1px 2px 1px 6px;
+}
+
+image#notification_count_expand {
+  min-height: 12px;
+  min-width: 12px;
+  padding: 1px 6px 1px 2px;
+}
+
+label#notification_summary {
+  padding: 0px 3px;
+  -GtkWidget-halign: start;
+  -GtkWidget-valign: start;
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: false;
+}
+
+label#notification_body {
+  font-size: 12px;
+  padding: 0px 3px;
+  margin-bottom: 2px;
+  color: alpha(@theme_fg_color, 0.65);
+  -GtkWidget-halign: start;
+  -GtkWidget-valign: start;
+  -GtkWidget-hexpand: true;
+  -GtkWidget-vexpand: true;
+  -GtkWidget-wrap: true;
+  -GtkWidget-ellipsize: false;
+  -GtkWidget-max-width: 260px;
+}
+
+label#notification_action {
+  padding: 3px 8px;
+  margin: 2px 2px 0px 0px;
+  border-radius: 6px;
+  color: alpha(@theme_fg_color, 0.65);
+  -GtkWidget-hexpand: true;
+  -GtkWidget-halign: fill;
+}
+
+label#notification_action:hover { background-color: alpha(@theme_fg_color, 0.14); }

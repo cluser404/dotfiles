@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 
 RC = pathlib.Path.home() / ".config/labwc/rc.xml"
 
-SECTIONS = ["Apps", "Windows", "Hardware keys"]
+SECTIONS = ["Apps", "Windows", "Workspaces", "Hardware keys"]
 
 # Built in to labwc and enabled by <default/>; see "man labwc-config"
 DEFAULTS = {
@@ -50,6 +50,13 @@ def describe(action):
             if words[0] == pathlib.Path(__file__).name:
                 return "Show this list"
         return "Open " + " ".join(words)
+    where = {"left": "previous", "right": "next"}
+    to = action.get("to", "?")
+    to = where.get(to, to)
+    if name == "GoToDesktop":
+        return "Go to " + ("workspace " + to if to.isdigit() else to + " workspace")
+    if name == "SendToDesktop":
+        return "Move window to " + ("workspace " + to if to.isdigit() else to + " workspace")
     extra = [v for k, v in action.attrib.items() if k != "name"]
     return " ".join([name] + extra)
 
@@ -70,7 +77,10 @@ def bindings():
         actions = [a for a in bind if local(a.tag) == "action"]
         opens = any(a.get("name") == "Execute" for a in actions)
         text = ", then ".join(describe(a) for a in actions) or "Nothing"
-        own[bind.get("key", "?")] = ("Apps" if opens else "Windows", text)
+        desktop = any(a.get("name") in ("GoToDesktop", "SendToDesktop")
+                      for a in actions)
+        own[bind.get("key", "?")] = (
+            "Apps" if opens else "Workspaces" if desktop else "Windows", text)
     result = dict(own)
     if not own or any(local(c.tag) == "default" for c in children):
         taken = {k.lower() for k in own}

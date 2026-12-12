@@ -20,3 +20,8 @@ swayidle -w lock 'gtklock -d' before-sleep 'gtklock -d' &
     sleep 1
   done
 ) >/dev/null 2>&1 &
+
+# Touchpad gestures (see config/libinput-gestures.conf)
+if command -v libinput-gestures >/dev/null 2>&1 && ! pgrep -f "^python3 /usr/bin/libinput-gestures" >/dev/null; then
+  libinput-gestures >/dev/null 2>&1 &
+fi
