@@ -23,13 +23,14 @@ either place changes the live setup.
 | `config/labwc/` | compositor: `rc.xml`, `autostart`, `hosts/`, `scripts/` |
 | `config/sfwbar/` | top bar: `sfwbar.config` and local widgets |
 | `config/fuzzel/` | application launcher (Super+D) |
-| `config/kitty/` | terminal (Super+Return) |
-| `config/alacritty/` | second terminal; starts tmux session `main` |
+| `config/kitty/` | terminal (Super+Return); `tmux-start.sh` gives each window its own tmux session |
 | `config/nvim/` | Neovim, plugins managed by lazy.nvim |
 | `tmux/.tmux.conf` | linked to `~/.config/tmux/tmux.conf` |
-| `install.sh` | creates all the links |
+| `install.sh` | creates all the links, clones `tpm`, warns about missing programs |
+| `README.md` | install steps for people; this file is for agents |
 
-When adding a config, add its link to `install.sh` and a row here.
+When adding a config, add its link to `install.sh` and a row here and in
+`README.md`.
 
 ## Conventions
 
@@ -59,16 +60,21 @@ When adding a config, add its link to `install.sh` and a row here.
   `~/.icons`; `install.sh` links Papirus into `~/.local/share/icons`.
 - `keybinds.py` uses `/usr/bin/python3` with GTK 3 and gtk-layer-shell, and
   must pin the `Gdk` version to 3.0.
-- Some paths are hard-coded to `/home/cluser` (`labwc/rc.xml`,
-  `alacritty.toml`, `nvim/lua/config/clangdsetup.lua`).
-- tmux plugins are not in the repo; clone `tpm` into
-  `~/.config/tmux/plugins/tpm`.
+- tmux plugins are not in the repo. `install.sh` clones `tpm` into
+  `~/.config/tmux/plugins/tpm`; `prefix + I` installs the plugins.
+- Each kitty window runs its own tmux session, which ends when the window
+  closes (`destroy-unattached`). tmux-resurrect only helps if saved by hand
+  (`prefix + Ctrl-s`). tmuxinator is installed separately and not in the repo.
+- In nvim, completion capabilities are set for all language servers with
+  `vim.lsp.config("*", ...)` in `plugins/cmp.lua`. Format is `<leader>cf`,
+  because `<leader>f` is the prefix of the telescope and neo-tree keys.
 
 ## Dependencies
 
-`labwc sfwbar fuzzel kitty alacritty tmux nvim swayidle gtklock playerctl
-pavucontrol wlr-randr python3-gi gir1.2-gtklayershell-0.1`, Noto Sans,
-JetBrainsMono Nerd Font, Papirus icons.
+`labwc sfwbar fuzzel kitty tmux nvim swayidle gtklock playerctl
+pavucontrol wlr-randr python3-gi gir1.2-gtklayershell-0.1 grim slurp swappy`,
+Noto Sans, JetBrainsMono Nerd Font, Papirus icons. `install.sh` warns about
+any that are missing.
 
 ## Checking changes
 
@@ -76,7 +82,8 @@ JetBrainsMono Nerd Font, Papirus icons.
 - `fuzzel --check-config`
 - `~/.config/labwc/scripts/keybinds.py --print`
 - `labwc --reconfigure` reloads `rc.xml`; `autostart` runs only at login.
-- Restart the bar: `pkill -x sfwbar; sfwbar > /dev/null 2>&1 &`
+- Restart the bar: `pkill -x sfwbar`. The loop in `autostart` respawns it, so
+  do not also start one by hand.
 - To preview visuals without touching the live session, run a headless
   `labwc` (`WLR_BACKENDS=headless`) with its own `XDG_RUNTIME_DIR` and capture
   it with `grim`. Hardware widgets there still act on the real machine.

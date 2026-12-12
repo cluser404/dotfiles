@@ -1,0 +1,7 @@
+# backups made by install.sh and by hand
+*.bak
+*.bak.*
+
+# editor leftovers
+*.swp
+*~

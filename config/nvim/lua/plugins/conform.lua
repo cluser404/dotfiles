@@ -12,14 +12,14 @@ return {
 			c = { "clang-format" },
 			h = { "clang-format" },
 			hpp = { "clang-format" },
-			python = { "ruff-organize-imports", "ruff_format" },
+			python = { "ruff_organize_imports", "ruff_format" },
 		}
 	},
 	keys = {
 		{
-			"<leader>f",
+			"<leader>cf",
 			function()
-				require("conform").format({ lsp_fallback = true })
+				require("conform").format({ lsp_format = "fallback" })
 			end,
 			desc = "Format buffer",
 		},

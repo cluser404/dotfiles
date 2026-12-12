@@ -4,7 +4,7 @@ vim.lsp.config('clangd', {
     "clangd",
     "--background-index",
     -- This flag allows clangd to use your custom ESP-IDF compilers:
-    "--query-driver=/home/cluser/.espressif/tools/**/*gcc*"
+    "--query-driver=" .. vim.fn.expand("~/.espressif/tools/**/*gcc*")
   }
 })
 

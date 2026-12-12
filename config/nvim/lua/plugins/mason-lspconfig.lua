@@ -9,15 +9,32 @@ return {
 			ensure_installed = {}
 		}
 
+		vim.lsp.config("basedpyright", {
+			settings = {
+				basedpyright = {
+					analysis = {
+						typeCheckingMode = "standard",
+					},
+				},
+			},
+		})
+
+		vim.lsp.config("ruff", {
+			on_attach = function(client, _)
+				client.server_capabilities.hoverProvider = false
+			end,
+		})
+
 		require("mason-lspconfig").setup {
 			ensure_installed = {
+				"basedpyright",
+				"ruff",
 				"clangd",
 				"cssls",
 				"djlsp",
 				"eslint",
 				"html",
 				"marksman",
-				"pyright",
 				"svelte",
 				"tailwindcss",
 				"vtsls",

@@ -18,7 +18,7 @@ SECTIONS = ["Apps", "Windows", "Hardware keys"]
 
 # Built in to labwc and enabled by <default/>; see "man labwc-config"
 DEFAULTS = {
-    "W-Return": ("Apps", "Open alacritty"),
+    "W-Return": ("Apps", "Open kitty"),
     "A-F3": ("Apps", "Run bemenu"),
     "A-Tab": ("Windows", "Next window"),
     "A-S-Tab": ("Windows", "Previous window"),

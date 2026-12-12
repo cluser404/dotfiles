@@ -2,7 +2,21 @@
 host_file="$HOME/.config/labwc/hosts/$(uname -n).sh"
 [ -r "$host_file" ] && . "$host_file"
 
+dbus-update-activation-environment --systemd DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+
+# Launch MATE Polkit agent only if installed and not already running
+if [ -x /usr/libexec/polkit-mate-authentication-agent-1 ] && ! pgrep -x "polkit-mate-aut" >/dev/null; then
+	/usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 &
+fi
+
+/usr/bin/gnome-keyring-daemon --start --components=secrets &
+
 # Lock on "loginctl lock-session" and before suspend/hibernate
 swayidle -w lock 'gtklock -d' before-sleep 'gtklock -d' &
 
-sfwbar > /dev/null 2>&1 &
+(
+  while [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do
+    sfwbar
+    sleep 1
+  done
+) >/dev/null 2>&1 &

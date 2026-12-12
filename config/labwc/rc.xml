@@ -13,7 +13,7 @@
     <default/>
 
     <keybind key="W-Return">
-      <action name="Execute" command="/home/cluser/.local/bin/kitty" />
+      <action name="Execute" command="~/.local/bin/kitty" />
     </keybind>
 
     <keybind key="W-d">
@@ -23,6 +23,11 @@
     <keybind key="W-slash">
       <action name="Execute" command="~/.config/labwc/scripts/keybinds.py" />
     </keybind>
+
+    <keybind key="Print">
+      <action name="Execute" command="sh -c 'grim -g &quot;$(slurp)&quot; - | swappy -f -'"/>
+    </keybind>
+
   </keyboard>
 
   <theme>
