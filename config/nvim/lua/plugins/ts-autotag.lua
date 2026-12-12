@@ -1,7 +1,5 @@
 return {
-	{
-		"windwp/nvim-ts-autotag",
-		events = "LazyFile",
-		opts = {},
-	},
+	"windwp/nvim-ts-autotag",
+	event = { "BufReadPre", "BufNewFile" },
+	opts = {},
 }

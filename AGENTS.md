@@ -114,13 +114,30 @@ When adding a config, add its link to `install.sh` and a row here and in
 - Each kitty window runs its own tmux session, which ends when the window
   closes (`destroy-unattached`). tmux-resurrect only helps if saved by hand
   (`prefix + Ctrl-s`). tmuxinator is installed separately and not in the repo.
-- In nvim, completion capabilities are set for all language servers with
-  `vim.lsp.config("*", ...)` in `plugins/cmp.lua`. Format is `<leader>cf`,
-  because `<leader>f` is the prefix of the telescope and neo-tree keys.
+- **nvim**: Neovim is a 0.12 nightly. Style: tabs in Lua (`.editorconfig`).
+  - General keys are in `lua/config/keymaps.lua`; a plugin's own keys live in
+    its spec under `lua/plugins/`. Format is `<leader>cf`, because
+    `<leader>f` is the prefix of the Telescope and neo-tree keys. Tab and
+    Shift-Tab switch buffers on purpose (this costs Ctrl-I jump-forward).
+  - Completion capabilities are set for all language servers with
+    `vim.lsp.config("*", ...)` in `plugins/cmp.lua`. Snippets are Neovim's
+    own (`vim.snippet`), not a plugin.
+  - Language servers come from mason-lspconfig, which installs and enables
+    them; `config/vuesetup.lua` and `config/clangdsetup.lua` only configure
+    two of them. Non-server tools (prettier, tree-sitter-cli) are installed
+    by mason in `plugins/mason-lspconfig.lua`. `lua/config/lspsetup.lua` turns
+    on inline diagnostics and `gd` / `gD`.
+  - nvim-treesitter is on its `main` branch (the old `master` is archived).
+    It builds parsers with the `tree-sitter` CLI and a C compiler, into
+    `~/.local/share/nvim/site`, and Neovim itself does the highlighting
+    (started from a `FileType` autocmd in `plugins/treesitter.lua`).
+  - Telescope live grep needs `ripgrep` (apt), which is not a mason package.
+  - `vim.fn.expand()` on a path with a wildcard returns every match; do not
+    use it to build a glob for clangd (`clangdsetup.lua` uses `os_homedir`).
 
 ## Dependencies
 
-`labwc sfwbar fuzzel kitty tmux nvim swayidle gtklock playerctl
+`labwc sfwbar fuzzel kitty tmux nvim ripgrep swayidle gtklock playerctl
 pavucontrol wlr-randr python3-gi gir1.2-gtklayershell-0.1 grim slurp swappy pactl
 libinput-gestures wtype`,
 Noto Sans, JetBrainsMono Nerd Font, Papirus icons. `install.sh` warns about

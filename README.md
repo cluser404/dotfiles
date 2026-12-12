@@ -41,7 +41,8 @@ Afterwards:
 - Shortcut overlay: `python3-gi gir1.2-gtklayershell-0.1`
 - Touchpad gestures: `wtype` (from apt) and `libinput-gestures` (not in Debian;
   install it from its upstream project). Your user must be in the `input` group.
-- Terminal and editor: `kitty tmux nvim`
+- Terminal and editor: `kitty tmux nvim ripgrep` (and a C compiler, for the
+  treesitter parsers)
 - Fonts and icons: Noto Sans, JetBrainsMono Nerd Font, Papirus icons
 
 ## Keys

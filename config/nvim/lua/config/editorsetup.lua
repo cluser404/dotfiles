@@ -1,11 +1,18 @@
+local opt = vim.opt
 
-vim.opt.relativenumber = true
-vim.opt.tabstop = 4
-vim.opt.shiftwidth = 4
-vim.opt.autoindent = true
-vim.opt.smartindent = true
-vim.opt.wrap = false
-vim.cmd[[colorscheme tokyonight]]
+opt.number = true
+opt.relativenumber = true -- with number: the current line shows its own number
+opt.tabstop = 4
+opt.shiftwidth = 4
+opt.wrap = false
+opt.ignorecase = true
+opt.smartcase = true -- case matters once the search has a capital
+opt.undofile = true
+opt.scrolloff = 8
+opt.signcolumn = "yes" -- no text jump when a diagnostic sign appears
+opt.splitright = true
+opt.splitbelow = true
+opt.updatetime = 250
+opt.clipboard = "unnamedplus" -- through wl-copy / wl-paste
 
-vim.o.termguicolors = true
-
+-- the colorscheme is set by plugins/tokyonight.lua

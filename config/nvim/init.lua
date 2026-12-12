@@ -1,6 +1,6 @@
 require("config.lazy")
 require("config.keymaps")
 require("config.editorsetup")
+require("config.lspsetup")
 require("config.vuesetup")
 require("config.clangdsetup")
-
